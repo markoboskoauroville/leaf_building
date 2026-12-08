@@ -40,7 +40,7 @@ export async function onRequest(ctx) {
     if (p.startsWith("/api/")) return withSec(json({ error: "mustchange" }, 403), p);
     return withSec(new Response(null, { status: 302, headers: { location: "/racun" } }), p);
   }
-  const adminArea = p === "/admin" || p === "/admin.js" || p.startsWith("/api/admin/");
+  const adminArea = p === "/admin" || p === "/admin.js" || p === "/admin-sadrzaj.js" || p.startsWith("/api/admin/");
   if (adminArea && (!who || who.role !== "admin")) {
     if (p.startsWith("/api/")) return withSec(json({ error: who ? "admin" : "login" }, who ? 403 : 401), p);
     return withSec(new Response(null, { status: 302, headers: { location: who ? "/" : "/prijava?n=" + encodeURIComponent(p) } }), p);

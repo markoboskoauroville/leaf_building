@@ -75,3 +75,22 @@ test("user rules: last admin, Croatian messages", async () => {
   const e = await editUser(r.users, "b@x.hr", "a@x.hr", { role: "user" }, hash);
   assert.match(e.error, /administrator/);
 });
+
+test("the look: only listed colours and fonts reach the style sheet", async () => {
+  const { checkLook, lookCss } = await import("../functions/_theme.mjs");
+  assert.equal(checkLook({ light: { title: "red;}body{display:none" } }), null);
+  assert.equal(checkLook({ light: { nope: "#000000" } }), null);
+  assert.equal(checkLook({ font: { body: "x}@import 'a'" } }), null);
+  assert.equal(checkLook({ font: { body: "constructor" } }), null);
+  assert.equal(lookCss({}), "");
+  const css = lookCss({ light: { title: "#AA0000" }, font: { body: "verdana" } });
+  assert.ok(css.includes("#aa0000") && css.includes("Verdana") && !css.includes("<"));
+});
+test("changed texts: known names only, places kept", async () => {
+  const { textItem } = await import("../functions/api/admin/texts.js");
+  assert.deepEqual(textItem({ name: "t:en:Spremi", text: " Keep " }), { name: "t:en:Spremi", text: "Keep" });
+  assert.deepEqual(textItem({ name: "f:a:story-en", text: null }), { name: "f:a:story-en", text: null });
+  assert.equal(textItem({ name: "x:y", text: "a" }), null);
+  assert.equal(textItem({ name: "t:hr:Spremi", text: "" }), null);
+  assert.equal(textItem({ name: "t:en:Found {1}", text: "Found {2}" }), null);
+});
