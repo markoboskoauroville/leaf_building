@@ -1,12 +1,11 @@
 // The look an admin chose: text colour per role and the page colours (light and dark apart), one font per role. Only values from
-// these lists ever reach the style sheet: colours are #rrggbb, fonts are names of the stacks below (system fonts with č ć ž š đ).
-export const FONTS = {
-  georgia: ["Georgia", 'Georgia,"Times New Roman",serif'], times: ["Times New Roman", '"Times New Roman",Times,serif'],
-  palatino: ["Palatino", '"Palatino Linotype",Palatino,"Book Antiqua",serif'], charter: ["Charter / Cambria", 'Charter,"Iowan Old Style",Cambria,serif'],
-  system: ["System", 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'], arial: ["Arial / Helvetica", "Arial,Helvetica,sans-serif"],
+// these lists ever reach the style sheet: colours are #rrggbb, fonts are names of the stacks below (sans-serif system fonts with č ć ž š đ).
+export const FONTS = {   // sans-serif only
+  system: ["System", 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif'], arial: ["Arial / Helvetica", "Arial,Helvetica,sans-serif"],
   verdana: ["Verdana", "Verdana,Geneva,sans-serif"], trebuchet: ["Trebuchet", '"Trebuchet MS",Tahoma,sans-serif'],
-  mono: ["Courier / Mono", 'ui-monospace,Menlo,Consolas,"Courier New",monospace'],
+  mono: ["Mono", "ui-monospace,Menlo,Consolas,monospace"],
 };
+const RETIRED = ["georgia", "times", "palatino", "charter"];   // serif choices saved earlier fall back to the default
 export const ROLES = ["title", "head", "body", "tabs", "buttons", "notes"];
 export const COLOURS = [...ROLES, "paper", "card", "accent", "cover"];
 export const DEFAULTS = {
@@ -24,8 +23,8 @@ export function checkLook(v) {
     if (c !== DEFAULTS[mode][k]) out[mode][k] = c;
   }
   for (const [k, f] of Object.entries(v.font || {})) {
-    if (!ROLES.includes(k) || (f !== "" && !Object.hasOwn(FONTS, f))) return null;
-    if (f) out.font[k] = f;
+    if (!ROLES.includes(k) || (f !== "" && !Object.hasOwn(FONTS, f) && !RETIRED.includes(f))) return null;
+    if (f && !RETIRED.includes(f)) out.font[k] = f;
   }
   return out;
 }
@@ -33,10 +32,10 @@ const VARS = { body: "--ink", notes: "--soft", paper: "--paper", card: "--card",
 const COLOUR_AT = {
   title: ["h1"], head: ["h2", "h3", ".group h2", ".group h3", ".noteshead", "section.card h2", ".adm h2"],
   tabs: ["nav.tabs a:not([aria-current])"],
-  buttons: ["button:not(.main):not(.danger):not(.d):not(.d2):not(.toastbtn):not([data-lang]):not(.theme)", ".btn.second", ".btn.ghost", ".more:not([open]) summary"],
+  buttons: ["button:not(.main):not(.danger):not(.d):not(.d2):not(.toastbtn):not([data-lang]):not(.theme):not(.emode)", ".btn.second", ".btn.ghost", ".more:not([open]) summary"],
 };
 const FONT_AT = {
-  body: ["body"], title: ["h1"], head: ["h2", "h3"], tabs: ["nav.tabs a"], buttons: ["button:not([data-lang])", ".btn", "summary", ".cmd button"],
+  body: ["body"], title: ["h1"], head: ["h2", "h3"], tabs: ["nav.tabs a"], buttons: ["button:not([data-lang]):not(.emode)", ".btn", "summary", ".cmd button"],
   notes: [".note", ".hint", "figcaption", ".kicker", ".soon", ".small", "header p"],
 };
 export function lookCss(look) {
