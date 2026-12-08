@@ -1,9 +1,11 @@
-// Open site: every file comes from KV ("site:<path>"). Nothing else in KV is reachable. Read only.
-const SEC = {
-  "x-robots-tag": "noindex, nofollow, noarchive",
-  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "strict-transport-security": "max-age=63072000; includeSubDomains",
-};
+// Pages and files. Files come from KV ("site:<path>", written by the private content push); new bookmarks ("notes") are a shell
+// filled by /app.js. Private by default: without a session only public bookmarks and the files those pages use are served;
+// everything else, known or not, answers the same redirect to the sign-in page (nothing tells what exists).
+import { allMarks, visible, settings } from "./_lib.js";
+
+const OPEN = new Set(["/prijava", "/prijava.js", "/style.css", "/app.css", "/app.js", "/racun.css", "/robots.txt"]);
+const RESERVED = /^\/(api|admin|prijava|racun|uredi|media|up)(\/|$)/;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function parseRange(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(header || "");
@@ -12,18 +14,88 @@ export function parseRange(header, size) {
   const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
   return start <= end && start < size ? [start, end] : false;
 }
+const login = (p) => new Response(null, { status: 302, headers: { location: "/prijava" + (p && p !== "/" ? "?n=" + encodeURIComponent(p) : "") } });
 
-export async function onRequest({ request, env }) {
-  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { ...SEC, allow: "GET, HEAD" } });
-  let path = new URL(request.url).pathname;
-  if (path === "/") path = "/index.html";
-  else if (!/\.[a-z0-9]+$/i.test(path)) path = path.replace(/\/$/, "") + ".html";
-  if (path === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { ...SEC, "content-type": "text/plain" } });
+// the files the public pages use (their src/href/srcset), so a visitor may load exactly those
+let usedCache = { key: "", at: 0, set: new Set() };
+export function usedPaths(html) {
+  const out = new Set();
+  for (const m of html.matchAll(/(?:src|href)="(\/[^"?#]*)/g)) out.add(m[1]);
+  for (const m of html.matchAll(/srcset="([^"]*)"/g)) for (const part of m[1].split(",")) { const u = part.trim().split(/\s+/)[0]; if (u.startsWith("/")) out.add(u.split(/[?#]/)[0]); }
+  return out;
+}
+async function publicFiles(env, marks) {
+  const pub = marks.filter((m) => visible(m, null) && m.kind !== "notes");
+  const key = pub.map((m) => m.slug).join(",");
+  if (usedCache.key === key && Date.now() - usedCache.at < 60000) return usedCache.set;
+  const set = new Set();
+  for (const m of pub) { const h = await env.DB.get("site:/" + m.slug + ".html"); if (h) for (const x of usedPaths(h)) set.add(x); }
+  usedCache = { key, at: Date.now(), set };
+  return set;
+}
+
+export function tabs(marks, who, current) {
+  return marks.filter((m) => visible(m, who)).map((m) =>
+    `<a href="/${esc(m.slug)}"${m.id === current ? ' aria-current="page"' : ""}${m.public ? "" : ' class="priv"'}>${esc(m.tab)}</a>`).join("");
+}
+// a page from KV, with the bookmarks this visitor may see, the bookmark's own title, and the app (editing, notes, PDF)
+export function dress(html, marks, who, m) {
+  html = html.replace(/<nav class="tabs"([^>]*)>[\s\S]*?<\/nav>/, `<nav class="tabs"$1>${tabs(marks, who, m.id)}</nav>`)
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(m.title)}</title>`)
+    .replace(/(<h1[^>]*data-mt[^>]*>)[\s\S]*?(<\/h1>)/, `$1${esc(m.title)}$2`)
+    .replace("</head>", '<link rel="stylesheet" href="/app.css">\n</head>')
+    .replace("</main>", `<div id="biljeske" data-mark="${esc(m.id)}" data-kind="${esc(m.kind)}" data-slug="${esc(m.slug)}"></div>\n</main>`);
+  return html.replace(/<\/body>/, '<script src="/app.js"></script>\n</body>');
+}
+export function shell(marks, who, m) {
+  return `<!doctype html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive"><title>${esc(m.title)}</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css"></head>
+<body><nav class="tabs" aria-label="Oznake">${tabs(marks, who, m.id)}</nav>
+<div class="page"><main><header><h1 data-mt>${esc(m.title)}</h1></header>
+<div id="biljeske" data-mark="${esc(m.id)}" data-kind="notes" data-slug="${esc(m.slug)}"></div></main></div>
+<script src="/app.js"></script></body></html>`;
+}
+const page = (html) => new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
+
+export async function onRequest({ request, env, data }) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+  const who = data.who || null;
+  const p = new URL(request.url).pathname;
+  if (p === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
+  const marks = await allMarks(env);
+  const isPage = !/\.[a-z0-9]+$/i.test(p);
+  if (p === "/" || p === "/index.html") {
+    const first = marks.find((m) => visible(m, who));
+    return first ? new Response(null, { status: 302, headers: { location: "/" + first.slug } }) : login();
+  }
+  if (isPage) {
+    const path = p.replace(/\/$/, "");
+    if (["/prijava", "/racun", "/admin", "/uredi"].includes(path)) {
+      if (path === "/racun" && !who) return login(path);
+      if (path === "/prijava" && who && !who.mustChange) return new Response(null, { status: 302, headers: { location: "/" } });
+      if (path === "/uredi" && (await settings(env)).link !== "1") return login();
+      return file(env, request, path + ".html");
+    }
+    const m = marks.find((x) => "/" + x.slug === path);
+    if (!visible(m, who) || RESERVED.test(path)) return login(path);
+    if (m.kind === "notes") return page(request.method === "HEAD" ? null : shell(marks, who, m));
+    const html = await env.DB.get("site:" + path + ".html");
+    if (html === null) return new Response("Ova stranica još nije postavljena.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    return page(request.method === "HEAD" ? null : dress(html, marks, who, m));
+  }
+  if (/\.html$/i.test(p)) return login();   // pages only by their own address (with the visitor's rules applied)
+  if (!who && !OPEN.has(p) && p !== "/uredi.js" && !(await publicFiles(env, marks)).has(p)) return login();
+  return file(env, request, p);
+}
+
+async function file(env, request, path) {
   const hit = await env.DB.getWithMetadata("site:" + path, { type: "arrayBuffer" });
-  if (!hit.value) return new Response("404", { status: 404, headers: SEC });
-  const body = hit.value, size = body.byteLength;
-  const headers = { ...SEC, "content-type": hit.metadata?.type || "application/octet-stream", "accept-ranges": "bytes",
-    "cache-control": path.endsWith(".html") ? "no-cache" : "public, max-age=3600" };
+  if (!hit.value) return new Response("404", { status: 404 });
+  const body = hit.value, size = body.byteLength, type = hit.metadata?.type || "application/octet-stream";
+  const headers = { "content-type": type, "accept-ranges": "bytes",
+    "cache-control": /^(text|application\/javascript)/.test(type) || /\.(html|js|css)$/.test(path) ? "private, no-cache" : "private, max-age=3600" };
   const head = request.method === "HEAD";
   const range = parseRange(request.headers.get("range"), size);
   if (range === false) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}` } });
