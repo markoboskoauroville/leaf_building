@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env, data }) {
   try {
     r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(30000),
       headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 700, output_config: { effort: "low" }, system: P.system,
+      body: JSON.stringify({ model: MODEL, max_tokens: 1000, output_config: { effort: "low" }, system: P.system,
         messages: [{ role: "user", content: P.user.replace("{title}", title).replace("{group}", group || "-") }] }) });
   } catch (_) { return json({ error: "ainet" }, 502); }
   const j = await r.json().catch(() => ({}));
@@ -29,8 +29,13 @@ export async function onRequestPost({ request, env, data }) {
     .bind(now, who.email, title, usage.input_tokens || 0, usage.output_tokens || 0, r.ok ? 1 : 0).run();
   if (!r.ok) return json({ error: r.status === 400 && /credit/i.test(JSON.stringify(j)) ? "aicredit" : "aifail" }, 502);
   if (j.stop_reason === "refusal") return json({ error: "aifail" }, 502);
-  let text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim();
-  if (text.toLowerCase().startsWith(title.toLowerCase())) text = text.slice(title.length).replace(/^[\s:–—-]+/, "").replace(/^./, (c) => c.toUpperCase());
+  // the answer: the Croatian explanation, then a line ===EN===, then the term in English on one line, then the English explanation
+  const all = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim();
+  const [hr, en = ""] = all.split(/^\s*===\s*EN\s*===\s*$/m);
+  const strip = (s, t) => (s.toLowerCase().startsWith(t.toLowerCase()) ? s.slice(t.length).replace(/^[\s:–—-]+/, "").replace(/^./, (c) => c.toUpperCase()) : s);
+  const text = strip(hr.trim(), title);
   if (!text) return json({ error: "aifail" }, 502);
-  return json({ ok: true, text: text.slice(0, 2000) });
+  const lines = en.trim().split("\n"), term_en = (lines.shift() || "").replace(/^(term|pojam)\s*:\s*/i, "").replace(/^[*"“]+|[*"”]+$/g, "").trim();
+  const text_en = term_en ? strip(lines.join("\n").trim(), term_en) : "";
+  return json({ ok: true, text: text.slice(0, 2000), term_en: text_en ? term_en.slice(0, 200) : "", text_en: text_en.slice(0, 2000) });
 }

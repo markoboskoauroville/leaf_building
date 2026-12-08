@@ -7,9 +7,9 @@ const GRP = /^[A-Za-z0-9_-]{1,24}$/;
 export async function onRequestGet({ env, data }) {
   const m = (await allMarks(env)).find((x) => x.kind === "gloss");
   if (!visible(m, data.who)) return json({ error: "login" }, data.who ? 404 : 401);
-  const [it, gr] = await Promise.all([env.EDITS.prepare("SELECT id, grp, title, text, vers, sel, deleted FROM gloss").all(),
+  const [it, gr] = await Promise.all([env.EDITS.prepare("SELECT id, grp, title, text, vers, sel, en, deleted FROM gloss").all(),
     env.EDITS.prepare("SELECT code, name, pos, deleted FROM glossgrp ORDER BY pos").all()]);
-  return json({ canEdit: !!data.who, items: it.results.map((r) => ({ ...r, vers: r.vers ? JSON.parse(r.vers) : [r.text], sel: r.sel || 0 })), groups: gr.results });
+  return json({ canEdit: !!data.who, items: it.results.map((r) => ({ ...r, vers: r.vers ? JSON.parse(r.vers) : [r.text], sel: r.sel || 0, en: r.en ? JSON.parse(r.en) : [] })), groups: gr.results });
 }
 export async function onRequestPost({ request, env, data }) {
   const who = data.who;
@@ -25,9 +25,12 @@ export async function onRequestPost({ request, env, data }) {
     const sel = Number.isInteger(b.sel) ? b.sel : 0;
     if (!title || !GRP.test(grp) || !vers.length || vers.length > 12 || vers.includes(null) || sel < 0 || sel >= vers.length) return json({ error: "input" }, 400);
     const text = vers[sel];
-    const row = { id, grp, title, text, vers, sel, deleted: 0 };
-    await db.batch([db.prepare("INSERT INTO gloss (id, grp, title, text, vers, sel, deleted, at, by) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?) ON CONFLICT(id) DO UPDATE SET grp = excluded.grp, title = excluded.title, text = excluded.text, vers = excluded.vers, sel = excluded.sel, deleted = 0, at = excluded.at, by = excluded.by")
-      .bind(id, grp, title, text, JSON.stringify(vers), sel, now, who.email), history(env, "gloss", id, row, who.email)]);
+    // the English of each version, as generated: {src: the Croatian it was made from, term, text}; shown only while the Croatian is unchanged
+    const en = vers.map((_, i) => { const x = Array.isArray(b.en) ? b.en[i] : null; if (!x || typeof x !== "object") return null;
+      const o = { src: clean(x.src, 5000, true), term: clean(x.term, 200, true), text: clean(x.text, 5000, true) }; return o.src && o.text ? o : null; });
+    const row = { id, grp, title, text, vers, sel, en, deleted: 0 };
+    await db.batch([db.prepare("INSERT INTO gloss (id, grp, title, text, vers, sel, en, deleted, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?) ON CONFLICT(id) DO UPDATE SET grp = excluded.grp, title = excluded.title, text = excluded.text, vers = excluded.vers, sel = excluded.sel, en = excluded.en, deleted = 0, at = excluded.at, by = excluded.by")
+      .bind(id, grp, title, text, JSON.stringify(vers), sel, JSON.stringify(en), now, who.email), history(env, "gloss", id, row, who.email)]);
     return json({ ok: true, item: row });
   }
   if (b.action === "delete" || b.action === "restore") {

@@ -166,13 +166,13 @@ export const TOO_MANY = "Previše pokušaja. Pričekajte i pokušajte kasnije.";
 // ---- bookmarks ("marks") and what a visitor may see ----
 // A mark: {id, slug, kind: "static" | "gloss" | "notes", title, tab, pos, public, deleted}. Private unless public = 1.
 export async function allMarks(env) {
-  const { results } = await env.EDITS.prepare("SELECT id, slug, kind, title, tab, pos, public, deleted, at FROM marks ORDER BY pos, id").all();
+  const { results } = await env.EDITS.prepare("SELECT id, slug, kind, title, tab, title_en, tab_en, pos, public, deleted, at FROM marks ORDER BY pos, id").all();
   return results;
 }
 export const visible = (m, who) => !!m && !m.deleted && (!!who || m.public === 1);
 export async function markById(env, id) {
   if (typeof id !== "string" || id.length > 40) return null;
-  return env.EDITS.prepare("SELECT id, slug, kind, title, tab, pos, public, deleted FROM marks WHERE id = ?").bind(id).first();
+  return env.EDITS.prepare("SELECT id, slug, kind, title, tab, title_en, tab_en, pos, public, deleted FROM marks WHERE id = ?").bind(id).first();
 }
 // plain text from a request: no control or direction characters, bounded; "" allowed only when empty is fine
 export function clean(s, max, empty = false) {
