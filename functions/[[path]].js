@@ -1,7 +1,7 @@
 // Open site: every file comes from KV ("site:<path>"). Nothing else in KV is reachable. Read only.
 const SEC = {
   "x-robots-tag": "noindex, nofollow, noarchive",
-  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "strict-transport-security": "max-age=63072000; includeSubDomains",
 };
 
@@ -17,6 +17,7 @@ export async function onRequest({ request, env }) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { ...SEC, allow: "GET, HEAD" } });
   let path = new URL(request.url).pathname;
   if (path === "/") path = "/index.html";
+  else if (!/\.[a-z0-9]+$/i.test(path)) path = path.replace(/\/$/, "") + ".html";
   if (path === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { ...SEC, "content-type": "text/plain" } });
   const hit = await env.DB.getWithMetadata("site:" + path, { type: "arrayBuffer" });
   if (!hit.value) return new Response("404", { status: 404, headers: SEC });
