@@ -1,7 +1,7 @@
 // Open site: every file comes from KV ("site:<path>"). Nothing else in KV is reachable. Read only.
 const SEC = {
   "x-robots-tag": "noindex, nofollow, noarchive",
-  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "strict-transport-security": "max-age=63072000; includeSubDomains",
 };
 
