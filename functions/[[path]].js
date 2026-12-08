@@ -5,7 +5,7 @@ import { allMarks, visible, settings } from "./_lib.js";
 import { lookCss } from "./_theme.mjs";
 import { latest } from "./api/admin/texts.js";
 
-const OPEN = new Set(["/prijava", "/prijava.js", "/style.css", "/app.css", "/app.js", "/pref.js", "/racun.css", "/plexmono600.woff2", "/robots.txt"]);
+const OPEN = new Set(["/prijava", "/prijava.js", "/style.css", "/app.css", "/app.js", "/pref.js", "/tags.js", "/racun.css", "/plexmono600.woff2", "/robots.txt"]);
 const RESERVED = /^\/(api|admin|prijava|racun|uredi|media|up)(\/|$)/;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -60,7 +60,7 @@ export function dress(html, marks, who, m, pf = { l: "hr", t: "" }) {
   html = html.replace(/<nav class="tabs"([^>]*)>[\s\S]*?<\/nav>/, `<nav class="tabs"$1>${tabs(marks, who, m.id)}</nav>`)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(name(m, pf, "title"))}</title>`)
     .replace(/<h1([^>]*data-mt[^>]*)>[\s\S]*?<\/h1>/, (all, a) => `<h1${a} translate="no">${both(m, "title")}</h1>`)
-    .replace("</head>", '<link rel="stylesheet" href="/app.css">\n</head>')
+    .replace("</head>", '<link rel="stylesheet" href="/app.css">\n<script src="/tags.js" defer></script>\n</head>')
     .replace("</main>", `<div id="biljeske" data-mark="${esc(m.id)}" data-kind="${esc(m.kind)}" data-slug="${esc(m.slug)}"></div>\n</main>`);
   return htmlTag(html.replace(/<\/body>/, '<script src="/app.js"></script>\n</body>'), pf);
 }
@@ -68,7 +68,7 @@ export function shell(marks, who, m, pf = { l: "hr", t: "" }) {
   return htmlTag(`<!doctype html>
 <html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive"><title>${esc(name(m, pf, "title"))}</title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css"><script src="/pref.js"></script></head>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css"><script src="/pref.js"></script><script src="/tags.js" defer></script></head>
 <body><nav class="tabs" aria-label="Oznake">${tabs(marks, who, m.id)}</nav>
 <div class="page"><main><header><h1 data-mt translate="no">${both(m, "title")}</h1></header>
 <div id="biljeske" data-mark="${esc(m.id)}" data-kind="notes" data-slug="${esc(m.slug)}"></div></main></div>

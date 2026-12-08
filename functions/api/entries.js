@@ -1,6 +1,7 @@
 // The entries of a bookmark, one kind each: text, link or photo (like a note in Google Keep).
 // GET ?mark=<id>: the entries, when the visitor may see the bookmark. POST {action}: add, edit, move, copy, delete, restore (signed in).
 import { json, clean, cleanUrl, markById, visible, rid, history } from "../_lib.js";
+import { categories, tagsIn } from "../_tags.mjs";
 export const KINDS = ["text", "link", "photo"];
 export function entryData(kind, d) {
   d = d && typeof d === "object" ? d : {};
@@ -32,20 +33,21 @@ export async function onRequestPost({ request, env, data }) {
     return json({ ok: true, entry: { id: row.id, kind: row.kind, data: row.data, at: now, by: who.email }, mark: row.mark });
   };
   const target = async (id) => { const m = await markById(env, id); return m && !m.deleted ? m : null; };
+  const tagged = async (d) => { const tags = tagsIn(await categories(env), d.title + " " + (d.text || "")); return tags.length ? { ...d, tags } : d; };
   const upOk = async (d) => !d.img || !!(await db.prepare("SELECT id FROM uploads WHERE id = ?").bind(d.img).first());
   if (b.action === "add") {
     const m = await target(b.mark); if (!m) return json({ error: "nomark" }, 404);
     if (!KINDS.includes(b.kind)) return json({ error: "kind" }, 400);
     const d = entryData(b.kind, b.data); if (!d || !(await upOk(d))) return json({ error: "input" }, 400);
     const top = b.top !== false, e = await edge(m.id, top);
-    return put({ id: rid(10), mark: m.id, pos: e === null ? 0 : top ? e - 1 : e + 1, kind: b.kind, data: d, deleted: 0 });
+    return put({ id: rid(10), mark: m.id, pos: e === null ? 0 : top ? e - 1 : e + 1, kind: b.kind, data: await tagged(d), deleted: 0 });
   }
   const e = typeof b.id === "string" && b.id.length <= 40 ? await db.prepare("SELECT * FROM entries WHERE id = ?").bind(b.id).first() : null;
   if (!e) return json({ error: "noentry" }, 404);
   const row = { id: e.id, mark: e.mark, pos: e.pos, kind: e.kind, data: JSON.parse(e.data), deleted: e.deleted };
   if (b.action === "edit") {
     const d = entryData(e.kind, b.data); if (!d || !(await upOk(d))) return json({ error: "input" }, 400);
-    return put({ ...row, data: d });
+    return put({ ...row, data: await tagged(d) });
   }
   if (b.action === "delete") return put({ ...row, deleted: 1 });
   if (b.action === "restore") return put({ ...row, deleted: 0 });
