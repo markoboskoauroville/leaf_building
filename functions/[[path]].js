@@ -5,7 +5,7 @@ import { allMarks, visible, settings } from "./_lib.js";
 import { lookCss } from "./_theme.mjs";
 import { latest } from "./api/admin/texts.js";
 
-const OPEN = new Set(["/prijava", "/prijava.js", "/style.css", "/app.css", "/app.js", "/pref.js", "/racun.css", "/robots.txt"]);
+const OPEN = new Set(["/prijava", "/prijava.js", "/style.css", "/app.css", "/app.js", "/pref.js", "/racun.css", "/plexmono600.woff2", "/robots.txt"]);
 const RESERVED = /^\/(api|admin|prijava|racun|uredi|media|up)(\/|$)/;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 

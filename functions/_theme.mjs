@@ -10,8 +10,8 @@ export const FONTS = {
 export const ROLES = ["title", "head", "body", "tabs", "buttons", "notes"];
 export const COLOURS = [...ROLES, "paper", "card", "accent", "cover"];
 export const DEFAULTS = {
-  light: { title: "#2b2118", head: "#1f5c73", body: "#2b2118", tabs: "#ffffff", buttons: "#1f5c73", notes: "#6b5a48", paper: "#f7f0e2", card: "#fffaf0", accent: "#1f5c73", cover: "#4a2f22" },
-  dark: { title: "#efe7da", head: "#7cc0d6", body: "#efe7da", tabs: "#ffffff", buttons: "#7cc0d6", notes: "#b9ab97", paper: "#1c1916", card: "#26221e", accent: "#7cc0d6", cover: "#1d140f" },
+  light: { title: "#2b2118", head: "#154457", body: "#2b2118", tabs: "#ffffff", buttons: "#154457", notes: "#504030", paper: "#f7f0e2", card: "#fffaf0", accent: "#154457", cover: "#4a2f22" },
+  dark: { title: "#efe7da", head: "#98d3e6", body: "#efe7da", tabs: "#ffffff", buttons: "#98d3e6", notes: "#cdc1ad", paper: "#1c1916", card: "#26221e", accent: "#98d3e6", cover: "#1d140f" },
 };
 const HEX = /^#[0-9a-f]{6}$/;
 // from a request or the store: what is allowed stays, a default or empty value is dropped; null when anything is not allowed
@@ -33,10 +33,10 @@ const VARS = { body: "--ink", notes: "--soft", paper: "--paper", card: "--card",
 const COLOUR_AT = {
   title: ["h1"], head: ["h2", "h3", ".group h2", ".group h3", ".noteshead", "section.card h2", ".adm h2"],
   tabs: ["nav.tabs a:not([aria-current])"],
-  buttons: ["button:not(.main):not(.danger):not(.d):not(.d2):not(.toastbtn):not(.lsw)", ".btn.second", ".btn.ghost", ".more:not([open]) summary"],
+  buttons: ["button:not(.main):not(.danger):not(.d):not(.d2):not(.toastbtn):not([data-lang]):not(.theme)", ".btn.second", ".btn.ghost", ".more:not([open]) summary"],
 };
 const FONT_AT = {
-  body: ["body"], title: ["h1"], head: ["h2", "h3"], tabs: ["nav.tabs a"], buttons: ["button", ".btn", "summary", ".cmd button"],
+  body: ["body"], title: ["h1"], head: ["h2", "h3"], tabs: ["nav.tabs a"], buttons: ["button:not([data-lang])", ".btn", "summary", ".cmd button"],
   notes: [".note", ".hint", "figcaption", ".kicker", ".soon", ".small", "header p"],
 };
 export function lookCss(look) {
