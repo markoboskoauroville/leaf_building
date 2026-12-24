@@ -9,9 +9,12 @@ const RETIRED = ["georgia", "times", "palatino", "charter"];   // serif choices 
 export const ROLES = ["title", "head", "body", "tabs", "buttons", "notes"];
 export const COLOURS = [...ROLES, "paper", "card", "accent", "cover"];
 export const DEFAULTS = {
-  light: { title: "#2b2118", head: "#154457", body: "#2b2118", tabs: "#ffffff", buttons: "#154457", notes: "#504030", paper: "#f7f0e2", card: "#fffaf0", accent: "#154457", cover: "#4a2f22" },
-  dark: { title: "#efe7da", head: "#98d3e6", body: "#efe7da", tabs: "#ffffff", buttons: "#98d3e6", notes: "#cdc1ad", paper: "#1c1916", card: "#26221e", accent: "#98d3e6", cover: "#1d140f" },
+  light: { title: "#1c1917", head: "#154457", body: "#1c1917", tabs: "#ffffff", buttons: "#154457", notes: "#5a4636", paper: "#f0e7df", card: "#f7f1ed", accent: "#154457", cover: "#0d1117" },
+  dark: { title: "#e9eff7", head: "#8fd3e8", body: "#e9eff7", tabs: "#ffffff", buttons: "#8fd3e8", notes: "#a9b6c6", paper: "#12171e", card: "#1a212b", accent: "#8fd3e8", cover: "#0d1117" },
 };
+// The six tab colours (content/style.css .t0 to .t5). A bookmark's colour comes from its id, never from its place.
+export const TAB_COLOURS = ["#8c2f24", "#1d5a73", "#3f5a2a", "#7a4a22", "#2b3a67", "#5d5a3a"];
+export const tabSlot = (id) => [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TAB_COLOURS.length;
 const HEX = /^#[0-9a-f]{6}$/;
 // from a request or the store: what is allowed stays, a default or empty value is dropped; null when anything is not allowed
 export function checkLook(v) {

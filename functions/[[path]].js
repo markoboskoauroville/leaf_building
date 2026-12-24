@@ -2,7 +2,7 @@
 // filled by /app.js. Private by default: without a session only public bookmarks and the files those pages use are served;
 // everything else, known or not, answers the same redirect to the sign-in page (nothing tells what exists).
 import { allMarks, visible, settings } from "./_lib.js";
-import { lookCss } from "./_theme.mjs";
+import { lookCss, tabSlot } from "./_theme.mjs";
 import { latest } from "./api/admin/texts.js";
 
 const OPEN = new Set(["/prijava", "/prijava.js", "/style.css", "/app.css", "/app.js", "/pref.js", "/tags.js", "/racun.css", "/plexmono600.woff2", "/robots.txt"]);
@@ -53,7 +53,7 @@ const both = (m, k) => m[k + "_en"] && m[k + "_en"] !== m[k] ? `<span lang="hr">
 const name = (m, pf, k) => (pf && pf.l === "en" && m[k + "_en"]) || m[k];
 export function tabs(marks, who, current) {
   return marks.filter((m) => visible(m, who)).map((m) =>
-    `<a href="/${esc(m.slug)}" translate="no"${m.id === current ? ' aria-current="page"' : ""}${m.public ? "" : ' class="priv"'}>${both(m, "tab")}</a>`).join("");
+    `<a href="/${esc(m.slug)}" translate="no"${m.id === current ? ' aria-current="page"' : ""} class="t${tabSlot(m.id)}${m.public ? "" : " priv"}">${both(m, "tab")}</a>`).join("");
 }
 // a page from KV, with the bookmarks this visitor may see, the bookmark's own title, and the app (editing, notes, PDF)
 export function dress(html, marks, who, m, pf = { l: "hr", t: "" }) {
